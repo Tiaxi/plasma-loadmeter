@@ -1,0 +1,15 @@
+{
+    "KPlugin": {
+        "Authors": [{ "Name": "Tiaxi" }],
+        "License": "GPL-2.0-or-later",
+        "Website": "https://github.com/Tiaxi/plasma-loadmeter",
+        "Id": "io.github.tiaxi.loadmeter",
+        "Name": "CPU and GPU Load",
+        "Description": "Compact CPU and GPU meters with one minute of load history",
+        "Icon": "utilities-system-monitor",
+        "Category": "System Information",
+        "Version": "1.4"
+    },
+    "KPackageStructure": "Plasma/Applet",
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

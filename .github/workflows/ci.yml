@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    # Use Fedora for current Plasma 6 QML modules.
+    container: fedora:latest
+    steps:
+      - name: Install Qt, Plasma and tools
+        run: >
+          dnf install -y --setopt=install_weak_deps=False
+          qt6-qtdeclarative-devel qt6-qtbase-gui
+          libplasma plasma5support libksysguard
+          kf6-kirigami kf6-kcmutils kf6-kdeclarative kf6-kconfig kf6-kpackage
+          jq git google-noto-sans-fonts
+
+      - uses: actions/checkout@v7
+
+      - name: Validate metadata.json
+        run: bash tools/check.sh metadata
+
+      - name: Lint QML
+        run: bash tools/check.sh lint
+
+      - name: Test panel layout and readings
+        run: bash tools/check.sh test
+
+      - name: Install with kpackagetool6
+        run: bash tools/check.sh install
