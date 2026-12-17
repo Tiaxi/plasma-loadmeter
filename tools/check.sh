@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Usage: tools/check.sh [metadata|lint|test|install]...
+# Usage: tools/check.sh [metadata|config|lint|test|install]...
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -27,13 +27,47 @@ step_metadata() {
     }
 }
 
+step_config() {
+    echo "== config/main.xml"
+    local KF_LIBEXEC=${KF_LIBEXEC:-/usr/libexec/kf6}
+    local xml=$PKG/contents/config/main.xml
+    xmllint --noout "$xml"
+
+    # kconfig_compiler reports bad types and defaults on stderr but still exits 0.
+    local compiler tmp
+    compiler=$(tool kconfig_compiler_kf6 "$KF_LIBEXEC")
+    tmp=$(mktemp -d)
+    trap 'rm -rf "$tmp"' RETURN
+    printf 'File=main.xml\nClassName=Check\n' >"$tmp/check.kcfgc"
+    (cd "$tmp" && "$compiler" "$OLDPWD/$xml" check.kcfgc) 2>"$tmp/err" || true
+    if [[ -s $tmp/err ]]; then
+        sort -u "$tmp/err" >&2
+        return 1
+    fi
+
+    # Every cfg_ property in the settings pages and every cfg.<key> read must
+    # name an entry in main.xml, or the setting silently does nothing.
+    local entries missing=0 key
+    entries=$(grep -oE 'entry name="[^"]+"' "$xml" | cut -d'"' -f2 | sort -u)
+    while read -r key; do
+        grep -qxF "$key" <<<"$entries" && continue
+        [[ $key == *Default ]] && grep -qxF "${key%Default}" <<<"$entries" && continue
+        echo "unknown config key: $key" >&2
+        missing=1
+    done < <({
+        grep -ohE '\bcfg_[A-Za-z0-9_]+' "$PKG"/contents/ui/*.qml | sed 's/^cfg_//'
+        grep -ohE '\bcfg\.[A-Za-z0-9_]+' "$PKG"/contents/ui/*.qml | sed 's/^cfg\.//'
+    } | sort -u)
+    return $missing
+}
+
 step_lint() {
     echo "== qmllint"
     local qmllint
     qmllint=$(tool qmllint "$QT_BIN")
     # Plasma injects i18n into the QML context at runtime.
     "$qmllint" --import error --unqualified disable \
-        "$PKG"/contents/ui/*.qml
+        "$PKG"/contents/ui/*.qml "$PKG"/contents/config/*.qml
 }
 
 step_test() {
@@ -63,7 +97,7 @@ step_install() {
 }
 
 steps=("$@")
-((${#steps[@]})) || steps=(metadata lint test install)
+((${#steps[@]})) || steps=(metadata config lint test install)
 for s in "${steps[@]}"; do
     "step_$s"
 done

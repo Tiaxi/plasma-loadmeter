@@ -10,33 +10,45 @@ ColumnLayout {
     required property var gpuLoad
     required property color cpuAccent
     required property color gpuAccent
+    required property string cpuName
     required property string gpuName
+    required property int seconds
     Layout.minimumWidth: Kirigami.Units.gridUnit * 16
-    Layout.minimumHeight: Kirigami.Units.gridUnit * 12
-    Layout.preferredWidth: Kirigami.Units.gridUnit * 19
-    Layout.preferredHeight: Kirigami.Units.gridUnit * 14
+    Layout.minimumHeight: Kirigami.Units.gridUnit * 13
+    Layout.preferredWidth: Kirigami.Units.gridUnit * 20
+    Layout.preferredHeight: Kirigami.Units.gridUnit * 16
     spacing: Kirigami.Units.smallSpacing
 
     Kirigami.Heading {
-        text: i18n("Last 60 seconds")
+        text: view.seconds < 60 ? i18n("Last %1 seconds", view.seconds)
+                               : i18np("Last minute", "Last %1 minutes", view.seconds / 60)
         level: 3
     }
     component Plot: ColumnLayout {
         id: plot
         required property string title
+        required property string device
         required property var load
         required property color accent
         Layout.fillHeight: true
         Layout.fillWidth: true
+        spacing: Kirigami.Units.smallSpacing
         RowLayout {
             QQC2.Label {
-                text: plot.title + "  " + plot.load.precise
+                text: plot.title
                 color: plot.accent
                 font.bold: true
-                Layout.fillWidth: true
             }
             QQC2.Label {
-                text: i18n("Avg %1   Peak %2", plot.load.average, plot.load.peak)
+                text: plot.device
+                textFormat: Text.PlainText
+                elide: Text.ElideRight
+                Layout.fillWidth: true
+                Layout.minimumWidth: 0
+            }
+            QQC2.Label {
+                text: plot.load.precise
+                font.bold: true
             }
         }
         Rectangle {
@@ -49,32 +61,27 @@ ColumnLayout {
                 width: parent.width
                 color: Qt.alpha(Kirigami.Theme.textColor, 0.14)
             }
-            Row {
-                anchors.fill: parent
-                Repeater {
-                    model: 60
-                    delegate: Item {
-                        required property int index
-                        readonly property var sample: plot.load.history[index + plot.load.history.length - 60]
-                        width: parent.width / 60
-                        height: parent.height
-                        Rectangle {
-                            anchors.bottom: parent.bottom
-                            color: plot.accent
-                            width: Math.max(1, parent.width - 1)
-                            height: Math.max(0, Math.min(100, parent.sample || 0)) * parent.height / 100
-                        }
-                    }
+            Repeater {
+                model: view.seconds
+                delegate: Rectangle {
+                    required property int index
+                    readonly property var sample: plot.load.history[index + plot.load.history.length - view.seconds]
+                    readonly property real step: parent.width / view.seconds
+                    x: Math.floor(index * step)
+                    width: Math.max(1, Math.floor((index + 1) * step) - x - (step >= 3 ? 1 : 0))
+                    anchors.bottom: parent.bottom
+                    color: plot.accent
+                    height: Math.max(0, Math.min(100, sample || 0)) * parent.height / 100
                 }
             }
         }
+        QQC2.Label {
+            Layout.alignment: Qt.AlignRight
+            text: i18n("Avg %1   Peak %2", plot.load.average, plot.load.peak)
+            font: Kirigami.Theme.smallFont
+            opacity: 0.8
+        }
     }
-    Plot { title: "CPU"; load: view.cpuLoad; accent: view.cpuAccent }
-    Plot { title: "GPU"; load: view.gpuLoad; accent: view.gpuAccent }
-    QQC2.Label {
-        Layout.fillWidth: true
-        text: view.gpuName
-        elide: Text.ElideRight
-        opacity: 0.75
-    }
+    Plot { title: "CPU"; device: view.cpuName; load: view.cpuLoad; accent: view.cpuAccent }
+    Plot { title: "GPU"; device: view.gpuName; load: view.gpuLoad; accent: view.gpuAccent }
 }

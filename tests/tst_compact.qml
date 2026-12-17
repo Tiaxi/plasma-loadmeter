@@ -51,4 +51,19 @@ TestCase {
             verify(digits.x + digits.width <= unit.x)
         }
     }
+
+    function test_settings() {
+        const previousHeight = meter.panelHeight
+        const baseSize = meter.valuePx
+        meter.showBars = false
+        compare(meter.panelHeight, previousHeight - 8)
+        meter.showBars = true
+        for (const scale of [75, 125, 150]) {
+            meter.fontScale = scale
+            verify(scale > 100 ? meter.valuePx > baseSize : meter.valuePx < baseSize)
+            test_alignment()
+        }
+        meter.fontScale = 100
+        compare(meter.panelHeight, previousHeight)
+    }
 }

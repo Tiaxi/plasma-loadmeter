@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0">
+  <kcfgfile name=""/>
+  <group name="General">
+    <entry name="gpuId" type="String"><default></default></entry>
+    <entry name="cpuColor" type="String"><default>#3daee9</default></entry>
+    <entry name="gpuColor" type="String"><default>#f69136</default></entry>
+    <entry name="fontScale" type="Int"><default>100</default></entry>
+    <entry name="showBars" type="Bool"><default>true</default></entry>
+    <entry name="historySeconds" type="Int"><default>60</default></entry>
+    <entry name="showThermals" type="Bool"><default>true</default></entry>
+  </group>
+</kcfg>

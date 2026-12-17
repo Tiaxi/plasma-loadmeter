@@ -10,25 +10,35 @@ MouseArea {
     required property var gpuLoad
     required property color cpuAccent
     required property color gpuAccent
+    property int fontScale: 100
+    property bool showBars: true
     hoverEnabled: true
 
     // Reserve room for 100% in both rows so the panel never shifts with load.
     readonly property int pad: 2
     readonly property int fontPx: Math.max(6, Math.floor(Math.min(12,
         vertical ? 100 * (width - 2 * pad) / reference.advanceWidth : (height - 12) / 2.24)))
-    readonly property int labelHeight: Math.ceil(fontPx * 1.12) + (vertical ? 1 : 0)
-    // Match Net Meter's regular tabular figures and muted, spaced unit.
-    readonly property int valuePx: Math.min(12, Math.floor(labelHeight / 1.12))
-    readonly property int rowHeight: labelHeight + 4
+    readonly property int barSpace: showBars ? 4 : 0
+    readonly property int baseHeight: Math.ceil(fontPx * 1.12) + (vertical ? 1 : 0)
+    readonly property int scaledHeight: Math.round(baseHeight * fontScale / 100)
+    readonly property int labelHeight: vertical ? scaledHeight
+        : Math.min(scaledHeight, Math.max(7, Math.floor(height / 2) - barSpace))
+    readonly property int valuePx: Math.max(6, Math.floor(labelHeight / 1.12))
+    // Keep room for three digits when enlarging the text in a narrow panel.
+    readonly property int unitPx: Math.max(6, Math.min(valuePx, Math.floor(width / 5)))
+    readonly property int titlePx: Math.max(6, Math.min(Math.floor(width / 6),
+        Math.round((fontPx - 1) * fontScale / 100), labelHeight - 1))
+    readonly property int rowHeight: labelHeight + barSpace
     readonly property int panelHeight: 2 * rowHeight + 2
+    readonly property int panelWidth: Math.ceil(74 * fontScale / 100)
     implicitHeight: vertical ? panelHeight : 40
-    implicitWidth: vertical ? 60 : 74
+    implicitWidth: vertical ? 60 : panelWidth
     Layout.minimumHeight: vertical ? panelHeight : -1
     Layout.preferredHeight: vertical ? panelHeight : -1
     Layout.maximumHeight: vertical ? panelHeight : -1
-    Layout.minimumWidth: vertical ? -1 : 74
-    Layout.preferredWidth: vertical ? -1 : 74
-    Layout.maximumWidth: vertical ? -1 : 74
+    Layout.minimumWidth: vertical ? -1 : panelWidth
+    Layout.preferredWidth: vertical ? -1 : panelWidth
+    Layout.maximumWidth: vertical ? -1 : panelWidth
 
     TextMetrics {
         id: reference
@@ -57,7 +67,7 @@ MouseArea {
             text: row.title
             color: row.accent
             font.weight: Font.DemiBold
-            font.pixelSize: Math.max(6, view.fontPx - 1)
+            font.pixelSize: view.titlePx
         }
         Label {
             id: digits
@@ -67,7 +77,7 @@ MouseArea {
             anchors.left: nameLabel.right
             anchors.leftMargin: 1
             anchors.right: unit.left
-            anchors.rightMargin: Math.round(view.valuePx * 0.22)
+            anchors.rightMargin: Math.round(view.unitPx * 0.22)
             horizontalAlignment: Text.AlignRight
             font.pixelSize: view.valuePx
             fontSizeMode: Text.HorizontalFit
@@ -79,11 +89,12 @@ MouseArea {
             objectName: row.title + "Unit"
             anchors.right: parent.right
             anchors.baseline: digits.baseline
-            font.pixelSize: view.valuePx
+            font.pixelSize: view.unitPx
             opacity: 0.7
             text: row.load.available ? "%" : ""
         }
         Rectangle {
+            visible: view.showBars
             y: view.labelHeight
             width: parent.width
             height: 3

@@ -25,12 +25,15 @@ jobs:
           qt6-qtdeclarative-devel qt6-qtbase-gui
           libplasma plasma5support libksysguard
           kf6-kirigami kf6-kcmutils kf6-kdeclarative kf6-kconfig kf6-kpackage
-          jq git google-noto-sans-fonts
+          jq git google-noto-sans-fonts libxml2
 
       - uses: actions/checkout@v7
 
       - name: Validate metadata.json
         run: bash tools/check.sh metadata
+
+      - name: Check settings schema and keys
+        run: bash tools/check.sh config
 
       - name: Lint QML
         run: bash tools/check.sh lint
